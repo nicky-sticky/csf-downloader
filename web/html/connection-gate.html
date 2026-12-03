@@ -1,0 +1,48 @@
+    <!-- CONNECTION GATE (x-show if offline) -->
+    <div x-show="$store.csf.apiStatus === 'offline' || $store.csf.apiStatus === 'authError'" x-cloak
+        class="bg-base-300 flex min-h-screen items-center justify-center p-6">
+        <div
+            class="card bg-base-200 border-base-content/8 w-full max-w-md items-center border p-8 text-center shadow-xl">
+            
+            <!-- Brand Logo & Header -->
+            <div class="mb-6 flex flex-col items-center gap-3">
+                <div class="bg-base-300 text-base-content/70 rounded-xl p-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="text-primary h-8 w-8" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                </div>
+                <h1 class="text-base-content text-xl font-bold tracking-tight">CSF Downloader</h1>
+                <p class="text-base-content/40 text-[10px] font-black tracking-widest uppercase">Library Manifest Manager</p>
+            </div>
+
+            <div class="w-full space-y-6">
+                <div x-show="$store.csf.apiStatus === 'authError'"
+                    class="alert alert-warning rounded-lg py-2 text-[10px] font-bold">
+                    <span>Access Key invalid or expired.</span>
+                </div>
+
+                <!-- Input Fields -->
+                <div class="space-y-4 text-left">
+                    <div class="space-y-1">
+                        <label class="text-base-content/40 px-1 text-[10px] font-black tracking-widest uppercase">API Base URL</label>
+                        <input type="text" x-model="$store.csf.apiUrl"
+                            class="input input-bordered bg-base-300 border-base-content/8 w-full font-mono focus:outline-none" />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-base-content/40 px-1 text-[10px] font-black tracking-widest uppercase">Access Key</label>
+                        <input type="password" x-model="$store.csf.apiKey"
+                            class="input input-bordered bg-base-300 border-base-content/8 w-full font-mono focus:outline-none" />
+                    </div>
+                </div>
+
+                <button
+                    @click="await $store.csf.checkAPIStatus(); if ($store.csf.apiStatus === 'online') { $store.csf.fetchCollection(); $store.csf.fetchJobs(); }"
+                    class="btn btn-primary w-full font-black tracking-widest uppercase">
+                    Connect Gateway
+                </button>
+            </div>
+        </div>
+    </div>

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSF Downloader | Dashboard</title>
+    <meta name="description" content="Manage and download Steam depots and manifests.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link href="src/input.css" rel="stylesheet" />
+
+    <!-- Anti-FOUC: apply saved theme before paint -->
+    <script>
+        (function () {
+            var isLight = localStorage.getItem("app_is_light") === "true";
+            document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
+        })();
+    </script>
+
+</head>
+
+<body x-data class="bg-base-200 text-base-content flex min-h-screen flex-col antialiased">
+
+    <div id="slot-connection-gate"></div>
+
+    <!-- Main App Container -->
+    <div x-show="$store.csf.apiStatus === 'online'" x-cloak class="flex flex-grow flex-col">
+        <!-- Navbar -->
+        <header class="navbar bg-base-100 sticky top-0 z-40 h-16 border-b border-transparent px-4 shadow-sm md:px-6">
+            <div class="flex-1">
+                <a href="/" class="flex items-center gap-2 text-lg font-black uppercase">
+                    <div class="bg-primary/15 rounded-lg p-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="text-primary h-5 w-5" viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                    </div>
+                    <span>CSF <span class="text-primary">Downloader</span></span>
+                </a>
+            </div>
+            <div class="flex flex-none items-center gap-2">
+                <!-- Theme Toggle -->
+                <label class="swap swap-rotate btn btn-ghost btn-circle btn-sm transition-all duration-150"
+                    title="Toggle theme" aria-label="Toggle light/dark theme">
+                    <input type="checkbox" id="theme-toggle" x-model="$store.app.isLight" />
+                    <!-- light mode -->
+                    <svg class="swap-on h-5 w-5 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <path
+                            d="M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.36Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Zm0,9A3.5,3.5,0,1,1,15.5,12,3.5,3.5,0,0,1,12,15.5Z" />
+                    </svg>
+                    <!-- dark mode -->
+                    <svg class="swap-off h-5 w-5 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <path
+                            d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,9.78a10.15,10.15,0,0,0,11.56,11.56A8.15,8.15,0,0,1,12.14,19.69Z" />
+                    </svg>
+                </label>
+                <button @click="$store.csf.fetchCollection(); $store.csf.fetchJobs();"
+                    class="btn btn-ghost btn-circle btn-sm transition-all duration-150" title="Refresh Dashboard"
+                    aria-label="Refresh Dashboard">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                        stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                </button>
+                <button @click="$store.csf.openExcludes()"
+                    class="btn btn-ghost btn-circle btn-sm transition-all duration-150" title="Depot Exclusions"
+                    aria-label="Depot Exclusions">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                        stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M3 4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2a1 1 0 0 1-.293.707L13 13.414V19a1 1 0 0 1-.553.894l-4 2A1 1 0 0 1 7 21v-7.586L3.293 6.707A1 1 0 0 1 3 6V4z" />
+                    </svg>
+                </button>
+                <button @click="$store.csf.openSettings()"
+                    class="btn btn-ghost btn-circle btn-sm transition-all duration-150" title="System Settings"
+                    aria-label="System Settings">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                        stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
+                    </svg>
+                </button>
+                <button id="terminal-nav-btn" @click="toggleTerminalDrawer()" class="btn btn-sm btn-outline gap-2 transition-all duration-150"
+                    title="Toggle terminal log drawer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span>Terminal</span>
+                    <span id="terminal-nav-status" class="hidden"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="mx-auto w-full max-w-screen-2xl flex-grow px-4 pt-5 pb-4 md:px-6 md:pb-6 lg:px-8 lg:pb-8">
+            <div class="flex flex-col gap-5">
+
+                <!-- Global Orchestration -->
+                <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                    <button @click="$store.csf.triggerTask('sync')"
+                        class="card bg-base-100 border-base-300 hover:border-primary/40 hover:bg-base-100/80 group cursor-pointer border text-left shadow-sm transition-all duration-200">
+                        <div class="card-body flex-row items-center gap-4 p-4">
+                            <div
+                                class="bg-primary/10 text-primary group-hover:bg-primary/20 shrink-0 rounded-lg p-2.5 transition-colors duration-200">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="mb-1 text-xs leading-none font-black tracking-widest uppercase">SCAN & SYNC
+                                </h4>
+                                <p class="text-base-content/40 text-[10px] leading-tight">Scan files and sync Steam builds
+                                </p>
+                            </div>
+                        </div>
+                    </button>
+                    <button @click="$store.csf.triggerTask('harvest-filter')"
+                        class="card bg-base-100 border-base-300 hover:border-warning/40 hover:bg-base-100/80 group cursor-pointer border text-left shadow-sm transition-all duration-200">
+                        <div class="card-body flex-row items-center gap-4 p-4">
+                            <div
+                                class="bg-warning/10 text-warning group-hover:bg-warning/20 shrink-0 rounded-lg p-2.5 transition-colors duration-200">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="mb-1 text-xs leading-none font-black tracking-widest uppercase">HARVEST MANIFESTS
+                                </h4>
+                                <p class="text-base-content/40 text-[10px] leading-tight">Harvest and filter build manifests
+                                </p>
+                            </div>
+                        </div>
+                    </button>
+                    <button @click="$store.csf.triggerTask('download-verify')"
+                        class="card bg-base-100 border-base-300 hover:border-success/40 hover:bg-base-100/80 group cursor-pointer border text-left shadow-sm transition-all duration-200">
+                        <div class="card-body flex-row items-center gap-4 p-4">
+                            <div
+                                class="bg-success/10 text-success group-hover:bg-success/20 shrink-0 rounded-lg p-2.5 transition-colors duration-200">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="mb-1 text-xs leading-none font-black tracking-widest uppercase">DOWNLOAD DEPOTS
+                                </h4>
+                                <p class="text-base-content/40 text-[10px] leading-tight">Download and validate build depots
+                                </p>
+                            </div>
+                        </div>
+                    </button>
+                    <button
+                        @click="if (confirm($store.csf.purgeBuildsAfter > 0 ? `Clean old builds for all games? This will archive manifests and delete unarchived depots older than the newest ${$store.csf.cleanBuildsAfter || 1} healthy builds, and permanently purge all files and tracking older than the newest ${$store.csf.purgeBuildsAfter} healthy builds for all games.` : `Clean old builds for all games? This will archive manifests and delete unarchived depots older than the newest ${$store.csf.cleanBuildsAfter || 1} healthy builds for all games.`)) $store.csf.triggerTask('clean')"
+                        class="card bg-base-100 border-base-300 hover:border-error/40 hover:bg-base-100/80 group cursor-pointer border text-left shadow-sm transition-all duration-200">
+                        <div class="card-body flex-row items-center gap-4 p-4">
+                            <div
+                                class="bg-error/10 text-error group-hover:bg-error/20 shrink-0 rounded-lg p-2.5 transition-colors duration-200">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="mb-1 text-xs leading-none font-black tracking-widest uppercase">CLEAN OLD BUILDS
+                                </h4>
+                                <p class="text-base-content/40 text-[10px] leading-tight">Archive old manifests and delete depots
+                                </p>
+                            </div>
+                        </div>
+                    </button>
+                </section>
+
+                <!-- Sticky & Controls -->
+                <div class="bg-base-200 sticky top-16 z-30 border-b border-base-300 pt-3 pb-5">
+                    <div class="flex flex-col gap-3">
+                        <!-- Stats -->
+                        <section class="px-2">
+                            <p class="text-base-content text-xl font-bold tracking-tight">
+                                <span x-text="Object.keys($store.csf.collection).length">0</span> Games
+                            </p>
+                            <p class="text-base-content/40 mt-0.5 text-[10px] font-medium tracking-wide uppercase">
+                                MANIFESTS:
+                                <span class="text-success" x-text="`${$store.csf.stats.mHealthy} H`">0 H</span> /
+                                <span class="text-error" x-text="`${$store.csf.stats.mUnhealthy} U`">0 U</span> /
+                                <span class="text-warning" x-text="`${$store.csf.stats.mMissing} M`">0 M</span>
+                                &nbsp;|&nbsp;
+                                DEPOTS:
+                                <span class="text-success" x-text="`${$store.csf.stats.dHealthy} H`">0 H</span> /
+                                <span class="text-error" x-text="`${$store.csf.stats.dUnhealthy} U`">0 U</span> /
+                                <span class="text-warning" x-text="`${$store.csf.stats.dMissing} M`">0 M</span>
+                            </p>
+                            <p class="text-base-content/25 mt-0.5 text-[10px] font-bold tracking-widest uppercase">
+                                LAST SYNC: <span x-text="$store.csf.stats.lastSync">--:--:--</span>
+                            </p>
+                        </section>
+
+                        <!-- Search & Add -->
+                        <section class="flex flex-col items-center justify-between gap-4 md:flex-row">
+                            <div class="flex w-full flex-1 flex-wrap items-center gap-3 sm:max-w-2xl sm:flex-nowrap">
+                                <button @click="$store.csf.showAddGame = true"
+                                    class="btn btn-primary btn-sm flex h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold whitespace-nowrap shadow-sm transition-all duration-150">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M12 4.5v15m7.5-7.5h-15" />
+                                    </svg>
+                                    <span>Add Game</span>
+                                </button>
+                                <!-- Status Filter Dropdown -->
+                                <details id="status-filter-container" class="dropdown dropdown-bottom dropdown-start" @click.outside="$el.removeAttribute('open')">
+                                    <summary
+                                        class="btn btn-sm btn-soft flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-xl px-3 text-xs font-semibold whitespace-nowrap shadow-sm transition-all duration-150">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-70" fill="none"
+                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                                        </svg>
+                                        <span
+                                            x-text="$store.csf.statusFilter === 'healthy' ? 'Healthy' : ($store.csf.statusFilter === 'unhealthy' ? 'Unhealthy' : ($store.csf.statusFilter === 'missing_manifests' ? 'Missing Manifests' : ($store.csf.statusFilter === 'missing_depots' ? 'Missing Depots' : 'Filter')))">Filter</span>
+                                    </summary>
+                                    <ul
+                                        class="dropdown-content menu bg-base-100 border-base-300 z-[50] mt-1 w-48 gap-0.5 rounded-xl border p-1 shadow-2xl">
+                                        <li>
+                                            <a @click="$store.csf.statusFilter = 'all'; $el.closest('details')?.removeAttribute('open')"
+                                                class="hover:bg-base-200 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold"
+                                                :class="$store.csf.statusFilter === 'all' ? 'bg-base-200 text-primary font-bold' : ''">
+                                                All Statuses
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a @click="$store.csf.statusFilter = 'healthy'; $el.closest('details')?.removeAttribute('open')"
+                                                class="hover:bg-base-200 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold"
+                                                :class="$store.csf.statusFilter === 'healthy' ? 'bg-base-200 text-primary font-bold' : ''">
+                                                Healthy
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a @click="$store.csf.statusFilter = 'unhealthy'; $el.closest('details')?.removeAttribute('open')"
+                                                class="hover:bg-base-200 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold"
+                                                :class="$store.csf.statusFilter === 'unhealthy' ? 'bg-base-200 text-primary font-bold' : ''">
+                                                Unhealthy
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a @click="$store.csf.statusFilter = 'missing_manifests'; $el.closest('details')?.removeAttribute('open')"
+                                                class="hover:bg-base-200 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold"
+                                                :class="$store.csf.statusFilter === 'missing_manifests' ? 'bg-base-200 text-primary font-bold' : ''">
+                                                Missing Manifests
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a @click="$store.csf.statusFilter = 'missing_depots'; $el.closest('details')?.removeAttribute('open')"
+                                                class="hover:bg-base-200 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold"
+                                                :class="$store.csf.statusFilter === 'missing_depots' ? 'bg-base-200 text-primary font-bold' : ''">
+                                                Missing Depots
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </details>
+                                <label
+                                    class="input input-bordered bg-base-100 border-base-300 focus-within:border-primary/40 focus-within:ring-primary/10 flex h-10 min-w-[150px] flex-1 items-center gap-2 rounded-xl shadow-sm transition-all duration-150 focus-within:ring-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 opacity-50"
+                                        fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M21 21l-4.35-4.35M17 11A6 6 0 111 11a6 6 0 0116 0z" />
+                                    </svg>
+                                    <input type="text" x-model="$store.csf.searchQuery" placeholder="Search games..."
+                                        class="min-w-0 grow bg-transparent text-sm outline-none"
+                                        aria-label="Search games input" />
+                                </label>
+                            </div>
+                            <div class="flex w-full items-center justify-between gap-2 md:w-auto md:justify-end">
+
+                                <!-- Sort Dropdown -->
+                                <details id="sort-dropdown-container" class="dropdown dropdown-bottom dropdown-end" @click.outside="$el.removeAttribute('open')">
+                                    <summary
+                                        class="btn btn-sm btn-soft flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-xl px-3 text-xs font-semibold whitespace-nowrap shadow-sm transition-all duration-150">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-70" fill="none"
+                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                                        </svg>
+                                        <span
+                                            x-text="$store.csf.sort === 'app_name' ? 'Name (A-Z)' : ($store.csf.sort === 'app_name_desc' ? 'Name (Z-A)' : ($store.csf.sort === 'app_id' ? 'App ID (Oldest)' : 'App ID (Newest)'))">Name
+                                            (A-Z)</span>
+                                    </summary>
+                                    <ul
+                                        class="dropdown-content menu bg-base-100 border-base-300 z-[50] mt-1 w-48 gap-0.5 rounded-xl border p-1 shadow-2xl">
+                                        <li>
+                                            <a @click="$store.csf.sort = 'app_name'; $el.closest('details')?.removeAttribute('open')"
+                                                class="hover:bg-base-200 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold"
+                                                :class="$store.csf.sort === 'app_name' ? 'bg-base-200 text-primary font-bold' : ''">
+                                                Name (A-Z)
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a @click="$store.csf.sort = 'app_name_desc'; $el.closest('details')?.removeAttribute('open')"
+                                                class="hover:bg-base-200 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold"
+                                                :class="$store.csf.sort === 'app_name_desc' ? 'bg-base-200 text-primary font-bold' : ''">
+                                                Name (Z-A)
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a @click="$store.csf.sort = 'app_id'; $el.closest('details')?.removeAttribute('open')"
+                                                class="hover:bg-base-200 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold"
+                                                :class="$store.csf.sort === 'app_id' ? 'bg-base-200 text-primary font-bold' : ''">
+                                                App ID (Oldest)
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a @click="$store.csf.sort = 'app_id_desc'; $el.closest('details')?.removeAttribute('open')"
+                                                class="hover:bg-base-200 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold"
+                                                :class="$store.csf.sort === 'app_id_desc' ? 'bg-base-200 text-primary font-bold' : ''">
+                                                App ID (Newest)
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </details>
+
+                                <!-- Archived Filter (List View Only) -->
+                                <button id="archived-toggle-btn" x-show="$store.csf.viewMode === 'list'"
+                                    @click="$store.csf.showArchived = !$store.csf.showArchived"
+                                    class="btn btn-sm btn-ghost h-10 w-10 p-0 rounded-xl border border-base-300 transition-all duration-150 flex items-center justify-center"
+                                    :class="$store.csf.showArchived ? 'bg-base-300/70 text-base-content font-semibold shadow-xs' : 'bg-base-100 text-base-content/75 hover:bg-base-200'"
+                                    :title="$store.csf.showArchived ? 'Hide archived builds' : 'Show archived builds'"
+                                    :aria-label="$store.csf.showArchived ? 'Hide archived builds' : 'Show archived builds'"
+                                    :aria-pressed="$store.csf.showArchived ? 'true' : 'false'">
+                                    <svg x-show="$store.csf.showArchived" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg x-show="!$store.csf.showArchived" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                    </svg>
+                                </button>
+                                <!-- View Switcher -->
+                                <div id="view-toggle"
+                                    class="join bg-base-100 border-base-300 h-10 items-center rounded-xl border p-0.5 shadow-sm">
+                                    <button @click="$store.csf.viewMode = 'grid'"
+                                        class="join-item btn btn-sm btn-ghost flex items-center justify-center rounded-lg px-3 transition-all duration-150"
+                                        :class="$store.csf.viewMode === 'grid' ? 'bg-base-300/60 font-semibold' : 'text-base-content/40 font-semibold'"
+                                        title="Card view" aria-label="Switch to grid view">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                                        </svg>
+                                    </button>
+                                    <button @click="$store.csf.viewMode = 'list'"
+                                        class="join-item btn btn-sm btn-ghost flex items-center justify-center rounded-lg px-3 transition-all duration-150"
+                                        :class="$store.csf.viewMode === 'list' ? 'bg-base-300/60 font-semibold' : 'text-base-content/40 font-semibold'"
+                                        title="List view" aria-label="Switch to list view">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M4 6h16M4 12h16M4 18h16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Collection Content -->
+                <section class="w-full">
+                    <!-- Grid View -->
+                    <div x-show="$store.csf.viewMode === 'grid'"
+                        class="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+                        <template x-for="[slug, game] in $store.csf.sortedCollection" :key="slug">
+                            <div class="card bg-base-100 border-base-300 game-hover-item border shadow-sm transition-all duration-200">
+                                <div class="card-body p-5">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="flex min-w-0 flex-col">
+                                            <h3 class="card-title mb-1 block truncate text-lg font-black"
+                                                x-text="game.app_name" :title="game.app_name"></h3>
+                                            <div
+                                                class="text-base-content/30 flex flex-col font-mono text-[10px] font-bold tracking-wider uppercase">
+                                                <span x-text="`APPID: ${game.app_id}`"></span>
+                                                <span
+                                                    x-text="`BUILDID: ${$store.csf.gridBid(game) ?? 'NA'}`"></span>
+                                            </div>
+                                        </div>
+                                        <!-- Action Menu Details Dropdown -->
+                                        <details class="dropdown dropdown-end flex-none" x-data="gameActionMenu(game, $store.csf.gridBid(game), true, slug)" @click.outside="$el.removeAttribute('open')">
+                                            <!-- #include:action-menu -->
+                                        </details>
+                                    </div>
+                                    <div class="mt-4 grid grid-cols-2 gap-2">
+                                        <div
+                                            class="bg-base-300/60 border-base-content/6 flex flex-col gap-1.5 rounded-lg border p-2.5">
+                                            <span
+                                                class="text-base-content/30 text-[8px] font-black tracking-widest uppercase">Manifests</span>
+                                            <div class="badge badge-xs rounded-md px-1.5 py-0.5 text-[9px] font-semibold tracking-wider uppercase"
+                                                :class="window.csfHelpers.getManifestStatus(game, $store.csf.gridBid(game)).cls"
+                                                x-text="window.csfHelpers.getManifestStatus(game, $store.csf.gridBid(game)).label">
+                                            </div>
+                                        </div>
+                                        <div
+                                            class="bg-base-300/60 border-base-content/6 flex flex-col gap-1.5 rounded-lg border p-2.5">
+                                            <span
+                                                class="text-base-content/30 text-[8px] font-black tracking-widest uppercase">Depots</span>
+                                            <div class="badge badge-xs rounded-md px-1.5 py-0.5 text-[9px] font-semibold tracking-wider uppercase"
+                                                :class="window.csfHelpers.getDepotStatus(game, $store.csf.gridBid(game)).cls"
+                                                x-text="window.csfHelpers.getDepotStatus(game, $store.csf.gridBid(game)).label">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="border-base-content/8 mt-4 border-t pt-4">
+                                        <template x-if="$store.csf.gridBid(game) !== null">
+                                            <div>
+                                                <button @click="$store.csf.handlePrimaryAction(game)"
+                                                    class="btn btn-sm btn-outline w-full font-bold uppercase transition-all duration-150"
+                                                    :class="$store.csf.getPrimaryAction(game).cls"
+                                                    x-text="$store.csf.getPrimaryAction(game).label">
+                                                </button>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- List View -->
+                    <div x-show="$store.csf.viewMode === 'list'" class="mt-6 w-full overflow-x-auto md:overflow-visible min-h-[420px] pb-24">
+                        <table class="table-sm table w-full">
+                            <thead class="bg-base-200">
+                                <tr class="text-base-content/50 text-xs tracking-widest uppercase">
+                                    <th class="px-6 py-3 font-medium">Game Name</th>
+                                    <th class="py-3 font-medium">App ID</th>
+                                    <th class="py-3 pl-4 font-medium">Build ID</th>
+                                    <th class="py-3 font-medium">Manifests</th>
+                                    <th class="py-3 font-medium">Depots</th>
+                                    <th class="py-3 pr-6 text-right font-medium">Actions</th>
+                                </tr>
+                            </thead>
+                            <template x-for="[slug, game] in $store.csf.sortedCollection" :key="slug">
+                                <tbody class="border-b border-base-300 last:border-b-0">
+                                    <template x-for="(b_id, idx) in $store.csf.buildBids(game)" :key="b_id || 'empty'">
+                                        <tr class="hover border-base-300 game-hover-item border-b transition-all duration-150 last:border-0"
+                                            :class="idx === 0 ? 'bg-base-100' : 'bg-base-200/40'">
+                                            <td class="text-base-content px-6 py-2 text-sm font-semibold"
+                                                x-text="idx === 0 ? game.app_name : ''"></td>
+                                            <td class="text-base-content/60 py-2 font-mono text-xs"
+                                                x-text="idx === 0 ? game.app_id : ''"></td>
+                                            <td class="text-base-content/75 py-2 pl-4 font-mono text-xs"
+                                                x-text="b_id || '--'"></td>
+                                            <td class="py-2">
+                                                <div class="badge badge-xs rounded-md px-1.5 py-0.5 text-[9px] font-semibold tracking-wider uppercase"
+                                                    :class="window.csfHelpers.getManifestStatus(game, b_id).cls"
+                                                    x-text="window.csfHelpers.getManifestStatus(game, b_id).label">
+                                                </div>
+                                            </td>
+                                            <td class="py-2">
+                                                <div class="badge badge-xs rounded-md px-1.5 py-0.5 text-[9px] font-semibold tracking-wider uppercase"
+                                                    :class="window.csfHelpers.getDepotStatus(game, b_id).cls"
+                                                    x-text="window.csfHelpers.getDepotStatus(game, b_id).label">
+                                                </div>
+                                            </td>
+                                            <td class="py-2 pr-6 text-right">
+                                                <div class="flex items-center justify-end gap-2">
+                                                    <button x-show="idx === 0"
+                                                        @click="$store.csf.handlePrimaryAction(game, b_id)"
+                                                        class="btn btn-xs btn-outline rounded-lg px-3 font-bold uppercase transition-all duration-150"
+                                                        :class="$store.csf.getPrimaryAction(game, b_id).cls"
+                                                        x-text="$store.csf.getPrimaryAction(game, b_id).label">
+                                                    </button>
+                                                    <details class="dropdown dropdown-end flex-none" x-data="gameActionMenu(game, b_id, idx === 0, slug)" @click.outside="$el.removeAttribute('open')">
+                                                        <!-- #include:action-menu -->
+                                                    </details>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </template>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Terminal Drawer -->
+        <div id="terminal-drawer"
+            class="bg-base-100 border-base-300 drawer-transition fixed right-0 bottom-0 left-0 z-[45] flex h-80 max-h-[55vh] translate-y-full pointer-events-none flex-col overflow-hidden border-t shadow-2xl">
+            <div id="job-console-root" class="flex h-full min-h-0 flex-col overflow-hidden"></div>
+        </div>
+
+        <div id="slot-modal-settings"></div>
+        <div id="slot-modal-excludes"></div>
+        <div id="slot-modal-add-game"></div>
+
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,23 @@
+[project]
+name = "CSF Downloader"
+package = "csf_downloader"
+venv = "env"
+default = "cli"
+elevate = false
+
+[commands]
+cli = { cmd = ["python", "-m", "csf_downloader.cli"], description = "Command-line interface" }
+status = { cmd = ["python", "-m", "csf_downloader.cli", "status"], description = "Show current status" }
+scan = { cmd = ["python", "-m", "csf_downloader.cli", "scan"], description = "Scan for new manifests" }
+harvest = { cmd = ["python", "-m", "csf_downloader.cli", "manifests", "harvest"], description = "Harvest manifests" }
+filter = { cmd = ["python", "-m", "csf_downloader.cli", "manifests", "filter"], description = "Filter manifests" }
+download = { cmd = ["python", "-m", "csf_downloader.cli", "depots", "download"], description = "Download depots" }
+verify = { cmd = ["python", "-m", "csf_downloader.cli", "depots", "verify"], description = "Verify depots" }
+update = { cmd = ["python", "-m", "csf_downloader.cli", "update"], description = "Update the local database" }
+docker-up = { cmd = ["docker", "compose", "up", "-d"], description = "Start the stack" }
+docker-down = { cmd = ["docker", "compose", "down"], description = "Stop the stack" }
+docker-build = { cmd = ["docker", "compose", "build"], description = "Build the images" }
+docker-logs = { cmd = ["docker", "compose", "logs", "-f"], description = "Follow container logs" }
+docker-ps = { cmd = ["docker", "compose", "ps"], description = "List containers" }
+docker-celery-up = { cmd = ["docker", "compose", "--profile", "celery", "up", "-d"], description = "Start the celery profile" }
+web = { cmd = ["docker", "compose", "--file", "docker-compose.prod.yml", "--profile", "celery", "up", "-d"], description = "Start the production web stack" }

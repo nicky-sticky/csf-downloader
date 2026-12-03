@@ -1,0 +1,8 @@
+{
+  "github_token": "ghp_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+  "github_enabled": true,
+  "manifesthub_api_key": "0123456789ABCDEF0123456789ABCDEF",
+  "manifesthub_enabled": false,
+  "hubcapdb_api_key": "0123456789ABCDEF0123456789ABCDEF",
+  "hubcapdb_enabled": true
+}

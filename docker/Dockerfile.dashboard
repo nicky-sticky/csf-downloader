@@ -1,0 +1,34 @@
+# --- STAGE 1: Base & Dependencies ---
+FROM node:20-slim AS base
+WORKDIR /app
+
+# Install dependencies early for caching
+COPY web/package*.json ./
+
+# Workaround for Tailwind v4 Docker issues
+RUN npm install --no-audit --no-fund --omit=optional
+RUN npm install --no-audit --no-fund --no-save \
+    @rollup/rollup-linux-x64-gnu \
+    @tailwindcss/oxide-linux-x64-gnu
+
+# Copy source
+COPY web/ ./
+
+
+# --- STAGE 2: Development Mode ---
+FROM base AS dev
+EXPOSE 8501
+
+# Uses Vite dev server with hot-reloading (expects bind mounts for src)
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "8501"]
+
+
+# --- STAGE 3: Production Mode ---
+FROM base AS prod
+
+# Build the production assets
+RUN npm run build
+EXPOSE 8501
+
+# Serve the built assets using a lightweight server
+CMD ["npx", "serve", "-s", "dist", "-l", "8501"]
