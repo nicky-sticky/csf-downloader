@@ -1,0 +1,107 @@
+<summary
+    class="btn btn-ghost btn-xs btn-circle text-base-content/40 hover:text-base-content hover:bg-base-content/8 list-none">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2">
+        <circle cx="12" cy="5" r="1" />
+        <circle cx="12" cy="12" r="1" />
+        <circle cx="12" cy="19" r="1" />
+    </svg>
+</summary>
+<ul
+    class="dropdown-content menu bg-base-100 border-base-300 z-[50] mt-1 w-52 gap-0.5 rounded-xl border p-1 shadow-2xl">
+    <div class="flex flex-col gap-0.5">
+        <template x-if="isFirst">
+            <div class="flex flex-col gap-0.5">
+                <li><a @click="syncSteam()"
+                        class="hover:bg-base-200 text-base-content/85 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Sync
+                        Steam</a></li>
+                <li><a @click="harvestManifests()"
+                        class="hover:bg-base-200 text-base-content/85 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Harvest
+                        Manifests</a></li>
+                <hr class="border-base-content/8 my-1" />
+            </div>
+        </template>
+        <li x-show="manifests.harvested"><a @click="filterManifests()"
+                class="hover:bg-base-200 text-base-content/85 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Filter
+                Manifests</a></li>
+        <li><a @click="downloadDepots()"
+                class="hover:bg-base-200 text-base-content/85 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none"
+                x-text="!isManifestHealthy ? 'Download Depots (Force)' : 'Download Depots'">Download
+                Depots</a></li>
+        <li x-show="depots.downloaded"><a @click="verifyDepots(true)"
+                class="hover:bg-base-200 text-base-content/85 block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none"
+                x-text="!isManifestHealthy ? 'Verify Depots (Force)' : 'Verify Depots'">Verify
+                Depots</a></li>
+        <template x-if="buildId">
+            <div class="flex flex-col gap-0.5">
+                <hr class="border-base-content/8 my-1" />
+                <li><a x-show="!manifests.archived"
+                        @click="archiveManifests(true)"
+                        class="hover:bg-warning/10 text-warning hover:text-warning block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Archive
+                        Manifests</a></li>
+                <li><a x-show="manifests.archived"
+                        @click="archiveManifests(false)"
+                        class="hover:bg-warning/10 text-warning hover:text-warning block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Unarchive
+                        Manifests</a></li>
+                <li><a x-show="!depots.archived"
+                        @click="archiveDepots(true)"
+                        class="hover:bg-warning/10 text-warning hover:text-warning block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Archive
+                        Depots</a></li>
+                <li><a x-show="depots.archived"
+                        @click="archiveDepots(false)"
+                        class="hover:bg-warning/10 text-warning hover:text-warning block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Unarchive
+                        Depots</a></li>
+                <li><a x-show="manifests.harvested"
+                        @click="deleteManifests()"
+                        class="hover:bg-error/10 text-error hover:text-error block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Delete
+                        Manifests</a></li>
+                <li><a x-show="depots.downloaded"
+                        @click="deleteDepots()"
+                        class="hover:bg-error/10 text-error hover:text-error block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Delete
+                        Depots</a></li>
+                <template x-if="!isFirst">
+                    <div class="flex flex-col gap-0.5">
+                        <hr class="border-base-content/8 my-1" />
+                        <li><a @click="clean()"
+                                class="hover:bg-warning/10 text-warning hover:text-warning block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Clean Build</a></li>
+                        <li><a @click="purgeBuild()"
+                                class="hover:bg-error/10 text-error hover:text-error flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-error" fill="none"
+                                    viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>Purge Build</span>
+                            </a></li>
+                    </div>
+                </template>
+            </div>
+        </template>
+        <template x-if="isFirst">
+            <div class="flex flex-col gap-0.5">
+                <hr class="border-base-content/8 my-1" />
+                <li><a @click="clean()"
+                        class="hover:bg-warning/10 text-warning hover:text-warning block w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">Clean Old Builds</a></li>
+                <li x-show="buildId"><a @click="purgeBuild()"
+                        class="hover:bg-error/10 text-error hover:text-error flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-error" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Purge Build</span>
+                    </a></li>
+                <li><a @click="purgeGame()"
+                        class="hover:bg-error/10 text-error hover:text-error flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold whitespace-nowrap select-none focus:outline-none">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-error" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>Purge Game</span>
+                    </a></li>
+            </div>
+        </template>
+    </div>
+</ul>

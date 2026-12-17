@@ -1,0 +1,26 @@
+{
+  "csf_scan_and_sync": {
+    "task": "scan_and_sync",
+    "schedule": "30 4,12,20 * * *"
+  },
+  "csf_harvest_and_filter": {
+    "task": "harvest_and_filter_manifest",
+    "schedule": "0 21 * * *",
+    "kwargs": {
+      "missing": true,
+      "unhealthy": true
+    }
+  },
+  "csf_download_and_verify": {
+    "task": "download_and_verify_depot",
+    "schedule": "0 22 * * *",
+    "kwargs": {
+      "missing": true,
+      "unhealthy": true
+    }
+  },
+  "csf_clean_old_builds": {
+    "task": "clean_collection",
+    "schedule": "0 0 * * 0"
+  }
+}
