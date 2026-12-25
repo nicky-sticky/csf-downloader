@@ -1,0 +1,169 @@
+services:
+  app-base:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.app
+    profiles:
+      - template
+    env_file:
+      - path: .env.prod
+        required: false
+    environment:
+      - APP_ENV=prod
+      - LOG_LEVEL=INFO
+      - TZ=America/Chicago
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - DEPOT_DOWNLOADER_PATH=/app/bin/DepotDownloaderMod/Release/net9.0
+    volumes:
+      - "./collection.json:/app/collection.json"
+      - "./excludes.json:/app/excludes.json"
+      - "./creds.json:/app/creds.json"
+      - "./logs:/app/logs"
+      - "${HARVESTED_MANIFEST_DIR:-./content/manifests}:/app/content/manifests"
+      - "${DEPOT_DOWNLOAD_DIR:-./content/depots}:/app/content/depots"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Local Mode App (profile: local) ─────────────────────────────────────────
+  app:
+    extends:
+      service: app-base
+    image: csf-app:latest
+    container_name: csf-app
+    profiles:
+      - local
+    environment:
+      - USE_CELERY=False
+    ports:
+      - "58101:58101"
+
+  # ── Celery Mode App (profile: celery) ────────────────────────────────────────
+  app-celery:
+    extends:
+      service: app-base
+    image: csf-app:latest
+    container_name: csf-app
+    profiles:
+      - celery
+    environment:
+      - USE_CELERY=True
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    ports:
+      - "58101:58101"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # ── Dashboard ────────────────────────────────────────────────────────────────
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dashboard
+      target: prod
+    image: csf-dashboard:latest
+    container_name: csf-dashboard
+    environment:
+      - APP_ENV=prod
+      - TZ=America/Chicago
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+
+  # ── Database ─────────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: csf-db
+    env_file:
+      - path: .env.prod
+        required: false
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  # ── Celery Infrastructure (profile: celery) ──────────────────────────────────
+  redis:
+    profiles:
+      - celery
+    image: redis:alpine
+    container_name: csf-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  celery-worker:
+    extends:
+      service: app-base
+    profiles:
+      - celery
+    container_name: csf-celery-worker
+    entrypoint: ""
+    command: celery -A csf_downloader.tasks.celery_app worker --loglevel=info -n general@%h -Q celery -c 2
+    mem_limit: 1g
+    cpus: 1.5
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  depot-worker:
+    extends:
+      service: app-base
+    profiles:
+      - celery
+    container_name: csf-depot-worker
+    entrypoint: ""
+    command: celery -A csf_downloader.tasks.celery_app worker --loglevel=info -n depot@%h -Q downloads -c 1
+    mem_limit: 3g
+    cpus: 2.0
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - DOTNET_GCHeapHardLimit=0x80000000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  celery-beat:
+    extends:
+      service: app-base
+    profiles:
+      - celery
+    container_name: csf-celery-beat
+    entrypoint: ""
+    command: celery -A csf_downloader.tasks.celery_app beat --loglevel=info
+    volumes:
+      - "./schedule.json:/app/schedule.json"
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  pg_data:

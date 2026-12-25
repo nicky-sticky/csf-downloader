@@ -1,0 +1,15 @@
+# CSF Downloader runtime configuration template.
+# Copy to config.toml and adjust as needed; config.toml is gitignored.
+# Precedence: environment variables > config.toml > built-in defaults.
+#
+# NOTE: steam_username / steam_password are credentials -- keep them in .env,
+# not in this file.
+
+max_concurrent_jobs = 3
+pending_queue_max = 8
+depot_download_dir = "./content/depots"
+harvested_manifest_dir = "./content/manifests"
+max_downloads = 4
+steam_remember_password = false
+use_celery = false
+file_lock_timeout = 30.0

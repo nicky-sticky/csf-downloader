@@ -1,0 +1,30 @@
+        <!-- ADD GAME MODAL -->
+        <div x-show="$store.csf.showAddGame" x-cloak
+            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click.self="$store.csf.showAddGame = false"
+            @keydown.escape.window="$store.csf.showAddGame = false"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+            <div class="bg-base-200 border-base-content/8 w-full max-w-md rounded-xl border p-0 shadow-2xl">
+                <div class="border-base-content/8 flex items-center justify-between border-b px-8 pt-8 pb-6">
+                    <h3 class="text-xl font-black tracking-tight">Add Game</h3>
+                    <button @click="$store.csf.showAddGame = false" class="btn btn-sm btn-circle btn-ghost">✕</button>
+                </div>
+                <div class="space-y-4 p-8">
+                    <div class="space-y-1">
+                        <label class="label text-base-content/40 text-xs font-bold uppercase">Steam App ID</label>
+                        <input type="text" x-model="$store.csf.addGameAppId" placeholder="e.g. 730"
+                            class="input bg-base-300 border-base-content/8 w-full font-mono focus:outline-none" />
+                    </div>
+                </div>
+                <div class="bg-base-300/30 border-base-content/8 flex justify-end gap-3 border-t px-8 py-6">
+                    <button @click="$store.csf.showAddGame = false"
+                        class="btn btn-ghost btn-sm text-base-content/60 font-bold">Cancel</button>
+                    <button @click="$store.csf.addGame()" class="btn btn-primary btn-sm px-6 font-bold uppercase">Add Game</button>
+                </div>
+            </div>
+        </div>

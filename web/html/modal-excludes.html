@@ -1,0 +1,142 @@
+        <!-- EXCLUSIONS MODAL -->
+        <div x-show="$store.csf.showExcludes" x-cloak
+            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click.self="$store.csf.showExcludes = false"
+            @keydown.escape.window="$store.csf.showExcludes = false"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+            <div class="bg-base-200 border-base-content/8 flex h-[80vh] w-11/12 max-w-4xl flex-col rounded-xl border p-0 shadow-2xl">
+                <!-- Header -->
+                <div class="border-base-content/8 flex shrink-0 items-center justify-between border-b px-8 pt-8 pb-6">
+                    <h3 class="text-xl font-black tracking-tight">Depot Exclusions</h3>
+                    <button @click="$store.csf.showExcludes = false" class="btn btn-sm btn-circle btn-ghost text-base-content/50 hover:text-base-content">✕</button>
+                </div>
+
+                <!-- Tabs -->
+                <div class="tabs tabs-bordered bg-base-300/30 shrink-0 px-8 pt-4">
+                    <a @click="$store.csf.excludesTab = 'global'"
+                        :class="$store.csf.excludesTab === 'global' ? 'tab-active' : ''"
+                        class="tab text-[10px] font-bold tracking-widest uppercase cursor-pointer">Global</a>
+                    <a @click="$store.csf.excludesTab = 'games'"
+                        :class="$store.csf.excludesTab === 'games' ? 'tab-active' : ''"
+                        class="tab text-[10px] font-bold tracking-widest uppercase cursor-pointer">By Game</a>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="flex-1 overflow-hidden p-8 flex flex-col gap-6">
+
+                    <!-- GLOBAL TAB -->
+                    <div x-show="$store.csf.excludesTab === 'global'" class="flex-1 flex flex-col gap-4 overflow-hidden">
+                        <div class="flex justify-end items-center">
+                            <button @click="$store.csf.addExclusionRow('global')"
+                                class="btn btn-xs btn-outline btn-primary font-bold uppercase px-4">+ Add Depot</button>
+                        </div>
+                        <div class="flex-1 overflow-y-auto border border-base-content/8 rounded-lg bg-base-200/50">
+                            <table class="table table-xs w-full">
+                                <thead class="sticky top-0 bg-base-300 z-10">
+                                    <tr class="border-b border-base-content/8">
+                                        <th class="w-32 py-3 text-base-content/40 font-bold uppercase tracking-widest text-[10px]">DEPOT ID</th>
+                                        <th class="py-3 text-base-content/40 font-bold uppercase tracking-widest text-[10px]">EXCLUSION REASON / COMMENT</th>
+                                        <th class="w-16 py-3"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="(reason, depotId) in ($store.csf.excludes.global || {})" :key="depotId">
+                                        <tr class="hover:bg-base-content/4 border-b border-base-content/4 last:border-0">
+                                            <td>
+                                                <input type="text" :value="depotId"
+                                                    @change="
+                                                        const newKey = $el.value.trim().replace(/\D/g, '');
+                                                        $el.value = newKey;
+                                                        const val = $store.csf.excludes.global[depotId];
+                                                        delete $store.csf.excludes.global[depotId];
+                                                        if (newKey) $store.csf.excludes.global[newKey] = val;
+                                                    "
+                                                    class="input input-xs w-full bg-transparent font-mono font-bold focus:outline-none" placeholder="DEPOT ID" />
+                                            </td>
+                                            <td>
+                                                <input type="text" x-model="$store.csf.excludes.global[depotId]"
+                                                    class="input input-xs w-full bg-transparent focus:outline-none" placeholder="Comment/Reason" />
+                                            </td>
+                                            <td class="text-right">
+                                                <button @click="$store.csf.removeExclusionRow('global', depotId)"
+                                                    class="btn btn-ghost btn-xs text-error/40 hover:text-error">✕</button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- BY GAME TAB -->
+                    <div x-show="$store.csf.excludesTab === 'games'" class="flex-1 flex flex-col gap-4 overflow-hidden">
+                        <div class="flex gap-4 items-end">
+                            <div class="flex-1 space-y-1">
+                                <label class="label text-[9px] font-black uppercase tracking-widest text-base-content/40 p-0">Game</label>
+                                <select x-model="$store.csf.excludesSelectedAppId"
+                                    class="select select-sm w-full bg-base-100 border-base-content/10 font-bold focus:outline-none focus:border-primary/30">
+                                    <template x-for="item in $store.csf.getExcludesAppList()" :key="item.id">
+                                        <option :value="item.id" x-text="item.name + ' (' + item.id + ')'"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <button @click="$store.csf.addExclusionRow('app')"
+                                class="btn btn-sm btn-outline btn-primary font-bold uppercase h-8 px-6">+ Add Depot</button>
+                        </div>
+                        <div class="flex-1 overflow-y-auto border border-base-content/8 rounded-lg bg-base-200/50">
+                            <table class="table table-xs w-full">
+                                <thead class="sticky top-0 bg-base-300 z-10">
+                                    <tr class="border-b border-base-content/8">
+                                        <th class="w-32 py-3 text-base-content/40 font-bold uppercase tracking-widest text-[10px]">DEPOT ID</th>
+                                        <th class="py-3 text-base-content/40 font-bold uppercase tracking-widest text-[10px]">EXCLUSION REASON / COMMENT</th>
+                                        <th class="w-16 py-3"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="(reason, depotId) in ($store.csf.excludes[$store.csf.excludesSelectedAppId]?.common || {})" :key="depotId">
+                                        <tr class="hover:bg-base-content/4 border-b border-base-content/4 last:border-0">
+                                            <td>
+                                                <input type="text" :value="depotId"
+                                                    @change="
+                                                        const appid = $store.csf.excludesSelectedAppId;
+                                                        const newKey = $el.value.trim().replace(/\D/g, '');
+                                                        $el.value = newKey;
+                                                        const val = $store.csf.excludes[appid].common[depotId];
+                                                        delete $store.csf.excludes[appid].common[depotId];
+                                                        if (newKey) $store.csf.excludes[appid].common[newKey] = val;
+                                                    "
+                                                    class="input input-xs w-full bg-transparent font-mono font-bold focus:outline-none" placeholder="DEPOT ID" />
+                                            </td>
+                                            <td>
+                                                <input type="text" x-model="$store.csf.excludes[$store.csf.excludesSelectedAppId].common[depotId]"
+                                                    class="input input-xs w-full bg-transparent focus:outline-none" placeholder="Comment/Reason" />
+                                            </td>
+                                            <td class="text-right">
+                                                <button @click="$store.csf.removeExclusionRow('app', depotId)"
+                                                    class="btn btn-ghost btn-xs text-error/40 hover:text-error">✕</button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Footer -->
+                <div class="px-8 py-6 bg-base-300/30 border-t border-base-content/8 flex justify-end items-center shrink-0">
+                    <div class="flex gap-3">
+                        <button @click="$store.csf.showExcludes = false"
+                            class="btn btn-ghost btn-sm font-bold text-base-content/60 hover:text-base-content">Cancel</button>
+                        <button @click="$store.csf.saveExcludes()"
+                            class="btn btn-outline btn-primary btn-sm px-8 font-bold uppercase">Save Exclusions</button>
+                    </div>
+                </div>
+            </div>
+        </div>

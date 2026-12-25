@@ -1,0 +1,32 @@
+{
+    "global": {
+      "228981": "Windows VC 2005 Redist",
+      "228982": "Windows VC 2008 Redist",
+      "228983": "Windows VC 2010 Redist",
+      "228984": "Windows VC 2012 Redist",
+      "228985": "Windows VC 2013 Redist",
+      "228986": "Windows VC 2015 Redist",
+      "228987": "Windows VC 2017 Redist",
+      "228988": "Windows VC 2019 Redist",
+      "228989": "Windows VC 2022 Redist",
+      "228990": "Windows DirectX Jun 2010 Redist",
+      "229000": "Windows .NET 3.5 Redist",
+      "229001": "Windows .NET 3.5 Client Profile Redist",
+      "229002": "Windows .NET 4.0 Redist",
+      "229003": "Windows .NET 4.0 Client Profile Redist",
+      "229004": "Windows .NET 4.5.2 Redist",
+      "229005": "Windows .NET 4.6 Redist",
+      "229006": "Windows .NET 4.7 Redist",
+      "229007": "Windows .NET 4.8 Redist",
+      "229008": "Windows .NET 5.0 Redist",
+      "229009": "Windows .NET 6.0 Redist",
+      "229020": "OpenAL 2.0.7.0 Redist",
+      "1716751": "Ubisoft Connect PC Client Redist"
+    },
+    "1234560": {
+        "_appname": "Example Game",
+        "common": {
+            "654321": "App-wide exclusion example (affects all builds)"
+        }
+    }
+}
